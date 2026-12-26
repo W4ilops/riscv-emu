@@ -112,22 +112,20 @@ fn main() {
             };
 
             let mut recorder = SnapshotRecorder::new(cpu);
-            match recorder.run() {
-                Ok(()) => match recorder.save(&args.output) {
-                    Ok(()) => {
-                        println!("Trace saved to {}", args.output.display());
-                        exit(0);
-                    }
-                    Err(err) => {
-                        eprintln!("Failed to save trace {}: {}", args.output.display(), err);
-                        exit(1);
-                    }
-                },
+            // Save the trace even when the program faults: the snapshots
+            // leading up to the fault are what the debugger is for.
+            let run_result = recorder.run();
+            if let Err(err) = &run_result {
+                eprintln!("{}", err);
+            }
+            match recorder.save(&args.output) {
+                Ok(()) => println!("Trace saved to {}", args.output.display()),
                 Err(err) => {
-                    eprintln!("{}", err);
+                    eprintln!("Failed to save trace {}: {}", args.output.display(), err);
                     exit(1);
                 }
             }
+            exit(if run_result.is_ok() { 0 } else { 1 });
         }
         Command::Replay(args) => {
             init_tracing();
