@@ -250,6 +250,28 @@ mod tests {
 	}
 
 	#[test]
+	fn test_rv64_shift_immediates_ge_32() {
+		let program = [
+			encode_i(-1, 0, 0b000, 1, 0b001_0011),
+			encode_i(32, 1, 0b001, 2, 0b001_0011),
+			encode_i(32, 1, 0b101, 3, 0b001_0011),
+			encode_i(0x400 | 63, 2, 0b101, 4, 0b001_0011),
+			EBREAK,
+		];
+		let cpu = run_program(&program);
+		assert_eq!(cpu.read_reg(2), 0xffff_ffff_0000_0000);
+		assert_eq!(cpu.read_reg(3), 0x0000_0000_ffff_ffff);
+		assert_eq!(cpu.read_reg(4), u64::MAX);
+	}
+
+	#[test]
+	fn test_shift_immediate_reserved_funct6_is_illegal() {
+		// slli with bit 26 set is reserved, not a shamt bit
+		let raw = encode_i(0x040 | 1, 1, 0b001, 2, 0b001_0011);
+		assert!(crate::decode::decode(raw).is_err());
+	}
+
+	#[test]
 	fn test_lw_sw() {
 		let program = [
 			encode_u(0x0000_0000, 1, 0b001_0111),

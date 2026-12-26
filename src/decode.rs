@@ -234,8 +234,9 @@ pub fn decode(raw: u32) -> Result<AnyInstruction, CpuError> {
 					imm: imm_i(raw),
 				},
 				0b001 => {
+					// RV64: shamt is 6 bits wide, so only bits 31..26 form funct6.
 					let shamt = bits(raw, 25, 20) as u8;
-					if funct7(raw) != 0b0000000 {
+					if bits(raw, 31, 26) != 0b000000 {
 						return Err(CpuError::IllegalInstruction(raw));
 					}
 					Instruction::Slli {
@@ -246,13 +247,13 @@ pub fn decode(raw: u32) -> Result<AnyInstruction, CpuError> {
 				}
 				0b101 => {
 					let shamt = bits(raw, 25, 20) as u8;
-					match funct7(raw) {
-						0b0000000 => Instruction::Srli {
+					match bits(raw, 31, 26) {
+						0b000000 => Instruction::Srli {
 							rd: rd(raw),
 							rs1: rs1(raw),
 							shamt,
 						},
-						0b0100000 => Instruction::Srai {
+						0b010000 => Instruction::Srai {
 							rd: rd(raw),
 							rs1: rs1(raw),
 							shamt,
