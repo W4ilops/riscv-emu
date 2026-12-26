@@ -216,7 +216,13 @@ fn run_repl(replayer: &mut TraceReplayer) -> Result<(), String> {
             },
             Some("g") => {
                 let cycle = match parts.next() {
-                    Some(value) => value.parse::<u64>().map_err(|err| err.to_string())?,
+                    Some(value) => match value.parse::<u64>() {
+                        Ok(cycle) => cycle,
+                        Err(err) => {
+                            eprintln!("invalid cycle number '{}': {}", value, err);
+                            continue;
+                        }
+                    },
                     None => {
                         eprintln!("missing cycle number");
                         continue;
